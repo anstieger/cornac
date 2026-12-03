@@ -73,8 +73,8 @@ Main run (split seed 123, K = 10, relevant = rating ≥ 4, same 918 users for bo
 
 | Item                                                         | Link / contribution                                                                                                                                    |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Final `LAB8_ANALYSIS.md` URL                                 |                                                                                                                                                        |
-| Pull request URL                                             |                                                                                                                                                        |
-| Merged-commit URL                                            |                                                                                                                                                        |
+| Final `LAB8_ANALYSIS.md` URL                                 | https://github.com/anstieger/cornac/blob/semester-investigation/lab8/LAB8_ANALYSIS.md                                                                  |
+| Pull request URL                                             | [https://github.com/anstieger/cornac/pull/3](https://github.com/anstieger/cornac/pull/3)                                                               |
+| Merged-commit URL                                            | https://github.com/anstieger/cornac/commit/52e9587d587fcd3ddad08fa854148988cf481c45                                                                    |
 | Student 1 — meaningful contribution and commit link(s)       | @anstieger: evaluation script and workflow [62d2a2d7](https://github.com/anstieger/cornac/commit/62d2a2d72f1dbb733ca46cdff32541d4e4ac5681)             |
 | LLM assistance used (if any), and how its output was checked | Claude helped me to find the relevant code in the fork (`ranking_eval`, `Recall`, `NDCG`, `MostPop`), to write the evaluation script and the workflow. |
