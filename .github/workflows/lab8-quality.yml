@@ -1,0 +1,96 @@
+# Lab #8 - offline quality evaluation of THIS fork's recommender on a clean
+# GitHub-hosted Ubuntu CPU runner.
+#  1. check out the pushed commit and prove which code is installed (SHA, module paths)
+#  2. build Cornac's Cython extensions + editable install from the checkout (no PyPI cornac)
+#     (same build steps as the Lab #7 delivery workflow)
+#  3. download MovieLens 100K with the fork's loader (not committed to the repo)
+#  4. fit BPR (Lab #7 configuration) and MostPop on the same 80/20 split and compute
+#     Recall@10 / NDCG@10 with the fork's ranking_eval (split seeds 123, 456, 789)
+#  5. publish the numbers in the log, the job summary and an artifact
+name: Lab8 - AI output quality
+
+on:
+  push:
+    branches:
+      - semester-investigation
+      - 'lab8-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out this exact revision
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Record revision and environment
+        run: |
+          echo "GITHUB_SHA       = $GITHUB_SHA"
+          echo "checked-out HEAD = $(git rev-parse HEAD)"
+          echo "branch           = $GITHUB_REF_NAME"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          lsb_release -d; python --version; nproc
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip install Cython "numpy>2.0.0" scipy
+
+      - name: Build extensions and install Cornac from this checkout
+        run: |
+          start=$(date +%s)
+          python setup.py build_ext -j4
+          python -m pip install -e .
+          echo "BUILD_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+          echo "build + install took $(( $(date +%s) - start )) s"
+
+      - name: Verify the executed code comes from the checkout
+        run: |
+          python - <<'PY'
+          import importlib.util, os, cornac, numpy, scipy
+          ws = os.environ["GITHUB_WORKSPACE"]
+          mods = ["cornac.models.bpr.recom_bpr", "cornac.models.most_pop.recom_most_pop",
+                  "cornac.eval_methods.base_method", "cornac.metrics.ranking"]
+          print("cornac", cornac.__version__, "from", cornac.__file__)
+          for m in mods:
+              origin = importlib.util.find_spec(m).origin
+              print(f"{m:40s} {origin}")
+              assert origin.startswith(ws), f"{m} is not the fork's code!"
+          print("numpy", numpy.__version__, "scipy", scipy.__version__)
+          PY
+
+      - name: Evaluate BPR vs MostPop on MovieLens 100K
+        run: |
+          set -o pipefail
+          start=$(date +%s)
+          python lab8/lab8_eval.py 2>&1 | tee lab8_log.txt
+          echo "evaluation took $(( $(date +%s) - start )) s"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Lab 8 evaluation - \`$GITHUB_SHA\`"
+            echo "build + install: ${BUILD_SECONDS:-?} s"
+            echo
+            cat lab8_results.md 2>/dev/null || echo "no results file"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab8-evidence-${{ github.sha }}
+          path: |
+            lab8_results.json
+            lab8_results.md
+            lab8_log.txt
